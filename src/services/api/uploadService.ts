@@ -1,4 +1,5 @@
 import {
+  CaptureSummaryLocal,
   DashboardDataLocal,
   DashboardInsightLocal,
   DashboardSummaryLocal,
@@ -77,5 +78,79 @@ export async function uploadInvoice(file: File, password?: string): Promise<Dash
       }
     : undefined;
 
-  return { summary, transactions, insights, startDate, endDate, tripSuggestion };
+  const captureSummary: CaptureSummaryLocal | undefined = raw.captureSummary
+    ? {
+        invoiceAmount:
+          raw.captureSummary.invoiceAmount != null ? Number(raw.captureSummary.invoiceAmount) : undefined,
+        capturedAmount:
+          raw.captureSummary.capturedAmount != null
+            ? Number(raw.captureSummary.capturedAmount)
+            : undefined,
+        differenceAmount:
+          raw.captureSummary.differenceAmount != null
+            ? Number(raw.captureSummary.differenceAmount)
+            : undefined,
+        coveragePercent:
+          raw.captureSummary.coveragePercent != null
+            ? Number(raw.captureSummary.coveragePercent)
+            : undefined,
+        previousBalance:
+          raw.captureSummary.previousBalance != null
+            ? Number(raw.captureSummary.previousBalance)
+            : undefined,
+        creditsPayments:
+          raw.captureSummary.creditsPayments != null
+            ? Number(raw.captureSummary.creditsPayments)
+            : undefined,
+        purchasesDebits:
+          raw.captureSummary.purchasesDebits != null
+            ? Number(raw.captureSummary.purchasesDebits)
+            : undefined,
+        previousOutstandingAmount:
+          raw.captureSummary.previousOutstandingAmount != null
+            ? Number(raw.captureSummary.previousOutstandingAmount)
+            : undefined,
+        periodDifferenceAmount:
+          raw.captureSummary.periodDifferenceAmount != null
+            ? Number(raw.captureSummary.periodDifferenceAmount)
+            : undefined,
+        periodCoveragePercent:
+          raw.captureSummary.periodCoveragePercent != null
+            ? Number(raw.captureSummary.periodCoveragePercent)
+            : undefined,
+        periodMatch:
+          raw.captureSummary.periodMatch != null
+            ? Boolean(raw.captureSummary.periodMatch)
+            : undefined,
+        modalRecommended:
+          raw.captureSummary.modalRecommended != null
+            ? Boolean(raw.captureSummary.modalRecommended)
+            : undefined,
+      }
+    : undefined;
+
+  const unmatchedTransactions: string[] = Array.isArray(raw.unmatchedTransactions)
+    ? raw.unmatchedTransactions
+        .map((item: any) => {
+          if (item == null) return "";
+          if (typeof item === "string") return item;
+          if (typeof item?.line === "string" && typeof item?.reason === "string") {
+            return `${item.line} [${item.reason}]`;
+          }
+          if (typeof item?.line === "string") return item.line;
+          return "";
+        })
+        .filter((item: string) => item.trim() !== "")
+    : [];
+
+  return {
+    summary,
+    transactions,
+    insights,
+    startDate,
+    endDate,
+    tripSuggestion,
+    captureSummary,
+    unmatchedTransactions,
+  };
 }

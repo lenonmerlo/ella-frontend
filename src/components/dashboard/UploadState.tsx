@@ -33,6 +33,7 @@ export function UploadState({ onClose, onSuccess }: Props) {
   const [fileToUpload, setFileToUpload] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resultToReturn, setResultToReturn] = useState<DashboardDataLocal | null>(null);
+  const [captureReviewResult, setCaptureReviewResult] = useState<DashboardDataLocal | null>(null);
   const [tripIsApplying, setTripIsApplying] = useState(false);
   const [uploadType, setUploadType] = useState<"CREDIT_CARD" | "BANK_STATEMENT" | null>(null);
   const [bankStatementResult, setBankStatementResult] =
@@ -53,12 +54,27 @@ export function UploadState({ onClose, onSuccess }: Props) {
     setInfoModalOpen(true);
   }
 
+  function formatCurrency(value?: number): string {
+    const v = Number(value ?? 0);
+    return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  function shouldShowCaptureReview(result: DashboardDataLocal): boolean {
+    const summary = result.captureSummary;
+    if (!summary) return false;
+    const diff = Math.abs(Number(summary.differenceAmount ?? 0));
+    const previousOutstanding = Math.abs(Number(summary.previousOutstandingAmount ?? 0));
+    const periodMatch = Boolean(summary.periodMatch);
+    return Boolean(summary.modalRecommended) || (periodMatch && diff > 1 && previousOutstanding > 1);
+  }
+
   async function processUpload(file: File, pwd?: string) {
     setIsUploading(true);
     setIsPasswordRequired(false);
     setUploadProgress(10);
     setErrorMessage(null);
     setResultToReturn(null);
+    setCaptureReviewResult(null);
     setBankStatementResult(null);
 
     try {
@@ -91,6 +107,12 @@ export function UploadState({ onClose, onSuccess }: Props) {
       setTimeout(() => {
         if (!result) {
           setIsUploading(false);
+          return;
+        }
+
+        if (shouldShowCaptureReview(result)) {
+          setIsUploading(false);
+          setCaptureReviewResult(result);
           return;
         }
 
@@ -147,6 +169,19 @@ export function UploadState({ onClose, onSuccess }: Props) {
   function handleIgnoreTrip() {
     if (!resultToReturn) return;
     onSuccess(resultToReturn);
+    onClose();
+  }
+
+  function handleContinueAfterCaptureReview() {
+    if (!captureReviewResult) return;
+
+    if (captureReviewResult.tripSuggestion) {
+      setResultToReturn(captureReviewResult);
+      setCaptureReviewResult(null);
+      return;
+    }
+
+    onSuccess(captureReviewResult);
     onClose();
   }
 
@@ -263,6 +298,114 @@ export function UploadState({ onClose, onSuccess }: Props) {
             >
               Concluído
             </button>
+          </div>
+        ) : captureReviewResult ? (
+          <div className="ella-glass p-12 text-center">
+            <div
+              className="mb-6 inline-flex h-24 w-24 items-center justify-center rounded-full"
+              style={{ backgroundColor: "rgba(201, 164, 59, 0.1)" }}
+            >
+              <PieChartIcon size={48} style={{ color: "#C9A43B" }} />
+            </div>
+            <h2 className="text-ella-navy mb-4 text-2xl font-semibold">Resumo da Captura</h2>
+            <p className="text-ella-subtile mx-auto mb-8 max-w-2xl text-sm">
+              Confira os valores extraídos da fatura antes de concluir a importação.
+            </p>
+
+            <div className="mx-auto mb-8 max-w-md space-y-3 text-left text-sm">
+              <div className="flex justify-between">
+                <span className="text-ella-subtile">Total da fatura (inclui saldo anterior):</span>
+                <span className="text-ella-navy font-semibold">
+                  {formatCurrency(captureReviewResult.captureSummary?.invoiceAmount)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ella-subtile">Compras/Débitos capturados:</span>
+                <span className="text-ella-navy font-semibold">
+                  {formatCurrency(captureReviewResult.captureSummary?.capturedAmount)}
+                </span>
+              </div>
+              {captureReviewResult.captureSummary?.purchasesDebits != null && (
+                <div className="flex justify-between">
+                  <span className="text-ella-subtile">Compras/Débitos na fatura:</span>
+                  <span className="text-ella-navy font-semibold">
+                    {formatCurrency(captureReviewResult.captureSummary?.purchasesDebits)}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-ella-subtile">Diferença vs total da fatura:</span>
+                <span
+                  className={`font-semibold ${
+                    Math.abs(Number(captureReviewResult.captureSummary?.differenceAmount ?? 0)) > 1
+                      ? "text-red-600"
+                      : "text-ella-navy"
+                  }`}
+                >
+                  {formatCurrency(captureReviewResult.captureSummary?.differenceAmount)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ella-subtile">Cobertura vs total da fatura:</span>
+                <span className="text-ella-navy font-semibold">
+                  {Number(captureReviewResult.captureSummary?.coveragePercent ?? 0).toFixed(2)}%
+                </span>
+              </div>
+              {captureReviewResult.captureSummary?.periodCoveragePercent != null && (
+                <div className="flex justify-between">
+                  <span className="text-ella-subtile">Cobertura das compras do período:</span>
+                  <span
+                    className={`font-semibold ${
+                      captureReviewResult.captureSummary?.periodMatch ? "text-emerald-600" : "text-red-600"
+                    }`}
+                  >
+                    {Number(captureReviewResult.captureSummary?.periodCoveragePercent ?? 0).toFixed(2)}%
+                  </span>
+                </div>
+              )}
+              {captureReviewResult.captureSummary?.previousOutstandingAmount != null && (
+                <div className="bg-ella-background rounded-xl p-3 text-xs text-gray-700">
+                  <p>
+                    Saldo anterior: {formatCurrency(captureReviewResult.captureSummary?.previousBalance)} | Créditos/Pagamentos: {" "}
+                    {formatCurrency(captureReviewResult.captureSummary?.creditsPayments)}
+                  </p>
+                  <p className="mt-1 font-medium">
+                    Saldo remanescente da fatura anterior: {" "}
+                    {formatCurrency(captureReviewResult.captureSummary?.previousOutstandingAmount)}
+                  </p>
+                  <p className="mt-1">
+                    Isso explica a diferença para o total da fatura mesmo com as compras do período capturadas.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {!!captureReviewResult.unmatchedTransactions?.length && (
+              <div className="bg-ella-background mx-auto mb-8 max-h-52 max-w-2xl overflow-auto rounded-xl p-4 text-left text-sm">
+                <h4 className="text-ella-navy mb-2 font-semibold">Lançamentos não capturados</h4>
+                <ul className="text-ella-subtile list-disc space-y-1 pl-5">
+                  {captureReviewResult.unmatchedTransactions.slice(0, 30).map((line, idx) => (
+                    <li key={`${idx}-${line.slice(0, 20)}`}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="mx-auto flex max-w-md flex-col gap-3">
+              <button
+                onClick={handleContinueAfterCaptureReview}
+                className="w-full rounded-xl px-8 py-4 text-sm font-medium shadow-lg transition-all hover:opacity-90"
+                style={{ backgroundColor: "#C9A43B", color: "#FFFFFF" }}
+              >
+                Continuar
+              </button>
+              <button
+                onClick={onClose}
+                className="w-full rounded-xl border px-8 py-4 text-sm font-medium transition-all hover:opacity-90"
+              >
+                Fechar resumo
+              </button>
+            </div>
           </div>
         ) : uploadType === null ? (
           /* Tela de Seleção de Tipo */

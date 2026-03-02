@@ -154,6 +154,23 @@ export interface DashboardDataLocal {
   startDate?: string;
   endDate?: string;
   tripSuggestion?: TripSuggestionLocal;
+  captureSummary?: CaptureSummaryLocal;
+  unmatchedTransactions?: string[];
+}
+
+export interface CaptureSummaryLocal {
+  invoiceAmount?: number;
+  capturedAmount?: number;
+  differenceAmount?: number;
+  coveragePercent?: number;
+  previousBalance?: number;
+  creditsPayments?: number;
+  purchasesDebits?: number;
+  previousOutstandingAmount?: number;
+  periodDifferenceAmount?: number;
+  periodCoveragePercent?: number;
+  periodMatch?: boolean;
+  modalRecommended?: boolean;
 }
 
 export interface TripSuggestionLocal {
