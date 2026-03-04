@@ -40,10 +40,18 @@ const FIELDS: Field[] = [
   {
     key: "investment",
     label: "Investimento",
-    hint: "Poupança, investimentos, reserva de emergência",
+    hint: "Poupança, investimentos, reserva de emergência, Previdência Privada",
   },
-  { key: "plannedPurchase", label: "Compra Planejada", hint: "Consórcio" },
-  { key: "protection", label: "Proteção", hint: "Seguros de vida e patrimonial" },
+  {
+    key: "plannedPurchase",
+    label: "Compra Planejada",
+    hint: "Consórcio, Financiamento, Crédito Associativo",
+  },
+  {
+    key: "protection",
+    label: "Dívidas",
+    hint: "Empréstimos, Cartão de Crédito, Compras Parceladas, Cheque Especial",
+  },
 ];
 
 function validateBudget(input: BudgetRequest): string | null {
