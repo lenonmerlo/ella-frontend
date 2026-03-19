@@ -14,6 +14,7 @@ describe("BudgetSummary", () => {
           variableFixedCost: 20,
           investment: 200,
           plannedPurchase: 10,
+          debt: 5,
           protection: 5,
           total: 385,
           balance: 100,
