@@ -39,10 +39,8 @@ export function UploadState({ onClose, onSuccess }: Props) {
   const [bankStatementResult, setBankStatementResult] =
     useState<BankStatementUploadResponse | null>(null);
   const [bankStatementBank, setBankStatementBank] = useState<
-    "ITAU_PERSONNALITE" | "ITAU" | "C6" | "NUBANK" | "BRADESCO"
-  >(
-    "ITAU_PERSONNALITE",
-  );
+    "ITAU_PERSONNALITE" | "ITAU" | "C6" | "NUBANK" | "BRADESCO" | "BANCO_DO_BRASIL"
+  >("ITAU_PERSONNALITE");
 
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [infoModalTitle, setInfoModalTitle] = useState<string>("");
@@ -65,7 +63,9 @@ export function UploadState({ onClose, onSuccess }: Props) {
     const diff = Math.abs(Number(summary.differenceAmount ?? 0));
     const previousOutstanding = Math.abs(Number(summary.previousOutstandingAmount ?? 0));
     const periodMatch = Boolean(summary.periodMatch);
-    return Boolean(summary.modalRecommended) || (periodMatch && diff > 1 && previousOutstanding > 1);
+    return (
+      Boolean(summary.modalRecommended) || (periodMatch && diff > 1 && previousOutstanding > 1)
+    );
   }
 
   async function processUpload(file: File, pwd?: string) {
@@ -356,25 +356,33 @@ export function UploadState({ onClose, onSuccess }: Props) {
                   <span className="text-ella-subtile">Cobertura das compras do período:</span>
                   <span
                     className={`font-semibold ${
-                      captureReviewResult.captureSummary?.periodMatch ? "text-emerald-600" : "text-red-600"
+                      captureReviewResult.captureSummary?.periodMatch
+                        ? "text-emerald-600"
+                        : "text-red-600"
                     }`}
                   >
-                    {Number(captureReviewResult.captureSummary?.periodCoveragePercent ?? 0).toFixed(2)}%
+                    {Number(captureReviewResult.captureSummary?.periodCoveragePercent ?? 0).toFixed(
+                      2,
+                    )}
+                    %
                   </span>
                 </div>
               )}
               {captureReviewResult.captureSummary?.previousOutstandingAmount != null && (
                 <div className="bg-ella-background rounded-xl p-3 text-xs text-gray-700">
                   <p>
-                    Saldo anterior: {formatCurrency(captureReviewResult.captureSummary?.previousBalance)} | Créditos/Pagamentos: {" "}
+                    Saldo anterior:{" "}
+                    {formatCurrency(captureReviewResult.captureSummary?.previousBalance)} |
+                    Créditos/Pagamentos:{" "}
                     {formatCurrency(captureReviewResult.captureSummary?.creditsPayments)}
                   </p>
                   <p className="mt-1 font-medium">
-                    Saldo remanescente da fatura anterior: {" "}
+                    Saldo remanescente da fatura anterior:{" "}
                     {formatCurrency(captureReviewResult.captureSummary?.previousOutstandingAmount)}
                   </p>
                   <p className="mt-1">
-                    Isso explica a diferença para o total da fatura mesmo com as compras do período capturadas.
+                    Isso explica a diferença para o total da fatura mesmo com as compras do período
+                    capturadas.
                   </p>
                 </div>
               )}
@@ -658,6 +666,17 @@ export function UploadState({ onClose, onSuccess }: Props) {
                     }`}
                   >
                     Bradesco
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBankStatementBank("BANCO_DO_BRASIL")}
+                    className={`rounded-lg px-3 py-1 transition-colors ${
+                      bankStatementBank === "BANCO_DO_BRASIL"
+                        ? "text-ella-navy bg-amber-100"
+                        : "text-ella-subtile hover:bg-black/5"
+                    }`}
+                  >
+                    Banco do Brasil
                   </button>
                 </div>
               )}

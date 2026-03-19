@@ -30,7 +30,13 @@ export interface BankStatementUploadResponse {
 export async function uploadBankStatement(
   file: File,
   password?: string,
-  bank: "ITAU_PERSONNALITE" | "ITAU" | "C6" | "NUBANK" | "BRADESCO" = "ITAU_PERSONNALITE",
+  bank:
+    | "ITAU_PERSONNALITE"
+    | "ITAU"
+    | "C6"
+    | "NUBANK"
+    | "BRADESCO"
+    | "BANCO_DO_BRASIL" = "ITAU_PERSONNALITE",
 ): Promise<BankStatementUploadResponse> {
   const formData = new FormData();
   formData.append("file", file);

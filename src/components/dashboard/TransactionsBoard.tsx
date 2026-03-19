@@ -9,6 +9,7 @@ import {
   updateTransaction,
 } from "../../services/api/transactionsService";
 import type { DashboardInvoice } from "../../types/dashboard";
+import { categorizeTransaction } from "../../utils/categorizeTransaction";
 import { formatDatePtBR, tryParseISODateLike } from "../../utils/date";
 
 interface Props {
@@ -19,11 +20,23 @@ interface Props {
 
 const TYPE_OPTIONS = ["INCOME", "EXPENSE", "DEBIT", "CREDIT", "PIX", "TRANSFER", "CASH"] as const;
 const SCOPE_OPTIONS = ["PERSONAL", "BUSINESS"] as const;
+const TYPE_LABELS: Record<(typeof TYPE_OPTIONS)[number], string> = {
+  INCOME: "Recebimento",
+  EXPENSE: "Despesa",
+  DEBIT: "Débito",
+  CREDIT: "Crédito",
+  PIX: "PIX",
+  TRANSFER: "Transferência",
+  CASH: "Dinheiro",
+};
 const CATEGORY_OPTIONS = [
   "Alimentação",
   "iFood",
+  "Uber",
+  "Restaurante",
   "Transporte",
   "Viagem",
+  "Compras Online",
   "E-commerce",
   "Vestuário",
   "Academia/Saúde",
@@ -67,6 +80,10 @@ function signedForInvoiceTotal(type: FinancialTransactionResponseDTO["type"], am
   return type === "EXPENSE" ? amount : -amount;
 }
 
+function getTypeLabel(type: string) {
+  return TYPE_LABELS[type as keyof typeof TYPE_LABELS] ?? type;
+}
+
 export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props) {
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
@@ -87,6 +104,7 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<FinancialTransactionResponseDTO | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FinancialTransactionResponseDTO | null>(null);
+  const [autoCategoryReason, setAutoCategoryReason] = useState<string | null>(null);
   const [form, setForm] = useState<FinancialTransactionRequest>(() => ({
     personId,
     description: "",
@@ -246,8 +264,23 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
     return CATEGORY_OPTIONS;
   }, [form.category]);
 
+  function applyAutoCategory(description: string) {
+    const clean = String(description ?? "").trim();
+    if (!clean) {
+      setAutoCategoryReason(null);
+      return;
+    }
+
+    const suggestion = categorizeTransaction(clean);
+    setForm((prev) => ({ ...prev, category: suggestion.category }));
+    setAutoCategoryReason(
+      `${suggestion.category} (${Math.round(suggestion.confidence * 100)}%) · ${suggestion.reason}`,
+    );
+  }
+
   function openCreate() {
     setEditing(null);
+    setAutoCategoryReason(null);
     setForm({
       personId,
       description: "",
@@ -265,6 +298,7 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
 
   function openEdit(tx: FinancialTransactionResponseDTO) {
     setEditing(tx);
+    setAutoCategoryReason(null);
     setForm({
       personId,
       description: tx.description,
@@ -406,7 +440,7 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
             <option value="ALL">Todos</option>
             {TYPE_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
-                {opt}
+                {getTypeLabel(opt)}
               </option>
             ))}
           </select>
@@ -614,7 +648,7 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
                         {isBusiness ? "Empresa" : "Pessoal"}
                       </span>
                     </td>
-                    <td className="text-ella-subtile px-4 py-3">{tx.type}</td>
+                    <td className="text-ella-subtile px-4 py-3">{getTypeLabel(tx.type)}</td>
                     <td
                       className={`px-4 py-3 text-right font-semibold ${
                         isIncome ? "text-emerald-600" : "text-red-600"
@@ -690,7 +724,7 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
                                 {isBusiness ? "Empresa" : "Pessoal"}
                               </span>
                             </td>
-                            <td className="text-ella-subtile px-4 py-3">{tx.type}</td>
+                            <td className="text-ella-subtile px-4 py-3">{getTypeLabel(tx.type)}</td>
                             <td
                               className={`px-4 py-3 text-right font-semibold ${
                                 isIncome ? "text-emerald-600" : "text-red-600"
@@ -795,7 +829,11 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
                 <input
                   required
                   value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, description: e.target.value });
+                    if (autoCategoryReason) setAutoCategoryReason(null);
+                  }}
+                  onBlur={(e) => applyAutoCategory(e.target.value)}
                   className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
                 />
               </div>
@@ -820,7 +858,7 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
                 >
                   {TYPE_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
-                      {opt}
+                      {getTypeLabel(opt)}
                     </option>
                   ))}
                 </select>
@@ -853,6 +891,20 @@ export function TransactionsBoard({ personId, referenceDate, onRefresh }: Props)
                     </option>
                   ))}
                 </select>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyAutoCategory(form.description)}
+                    className="text-ella-navy border-ella-muted hover:bg-ella-background rounded-lg border px-2 py-1 text-xs font-medium"
+                  >
+                    Sugerir categoria
+                  </button>
+                  {autoCategoryReason && (
+                    <span className="text-ella-subtile line-clamp-1 text-xs">
+                      {autoCategoryReason}
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-ella-subtile text-xs">Data da transação</label>

@@ -29,6 +29,7 @@ export interface BudgetSection {
   variableFixedCost?: number;
   investment?: number;
   plannedPurchase?: number;
+  debt?: number;
   protection?: number;
   total?: number;
   balance?: number;
