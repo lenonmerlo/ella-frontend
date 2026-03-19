@@ -15,6 +15,7 @@ const EMPTY_FORM: BudgetRequest = {
   variableFixedCost: 0,
   investment: 0,
   plannedPurchase: 0,
+  debt: 0,
   protection: 0,
 };
 
@@ -34,7 +35,7 @@ const FIELDS: Field[] = [
   {
     key: "necessaryFixedCost",
     label: "Custo Fixo Necessário",
-    hint: "Saúde, internet, seguro de carro",
+    hint: "Saúde, internet, energia, água, gás, telefone e educação",
   },
   { key: "variableFixedCost", label: "Custo Variável", hint: "Lazer, entretenimento" },
   {
@@ -48,9 +49,14 @@ const FIELDS: Field[] = [
     hint: "Consórcio, Financiamento, Crédito Associativo",
   },
   {
-    key: "protection",
+    key: "debt",
     label: "Dívidas",
     hint: "Empréstimos, Cartão de Crédito, Compras Parceladas, Cheque Especial",
+  },
+  {
+    key: "protection",
+    label: "Proteção",
+    hint: "Seguros em geral: Vida, Patrimonial, Auto, Residencial, Saúde e Responsabilidade Civil",
   },
 ];
 
@@ -96,7 +102,8 @@ export function BudgetForm({ personId, onSuccess }: BudgetFormProps) {
           variableFixedCost: budget.variableFixedCost,
           investment: budget.investment,
           plannedPurchase: budget.plannedPurchase,
-          protection: budget.protection,
+          debt: budget.debt ?? 0,
+          protection: budget.protection ?? 0,
         };
         setFormData(next);
         const toPtBr = (v: number) => (v === 0 ? "" : String(v).replace(".", ","));
@@ -107,6 +114,7 @@ export function BudgetForm({ personId, onSuccess }: BudgetFormProps) {
           variableFixedCost: toPtBr(next.variableFixedCost),
           investment: toPtBr(next.investment),
           plannedPurchase: toPtBr(next.plannedPurchase),
+          debt: toPtBr(next.debt),
           protection: toPtBr(next.protection),
         });
       } catch (err) {

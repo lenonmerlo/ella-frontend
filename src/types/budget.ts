@@ -5,6 +5,7 @@ export interface BudgetRequest {
   variableFixedCost: number;
   investment: number;
   plannedPurchase: number;
+  debt: number;
   protection: number;
 }
 
@@ -18,6 +19,7 @@ export interface BudgetResponse {
   variableFixedCost: number;
   investment: number;
   plannedPurchase: number;
+  debt: number;
   protection: number;
 
   // Calculados

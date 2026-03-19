@@ -64,6 +64,10 @@ export function BudgetSummary({ budget }: BudgetSummaryProps) {
             <span className="font-medium">{formatCurrency(budget.plannedPurchase)}</span>
           </div>
           <div className="flex justify-between">
+            <span className="text-ella-subtile">Dívidas</span>
+            <span className="font-medium">{formatCurrency(budget.debt)}</span>
+          </div>
+          <div className="flex justify-between">
             <span className="text-ella-subtile">Proteção</span>
             <span className="font-medium">{formatCurrency(budget.protection)}</span>
           </div>
